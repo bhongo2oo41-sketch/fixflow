@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import triage
+from . import lease, triage
 from .auth import authenticate, current_staff, end_sessions, require_staff, start_session
 from .db import get_conn, init_db
 
@@ -41,6 +41,10 @@ app.add_middleware(
     https_only=os.environ.get("FIXFLOW_HTTPS_ONLY") == "1",
     max_age=8 * 60 * 60,  # 8-hour shift
 )
+
+
+class LeaseQuestionIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
 
 
 class LoginIn(BaseModel):
@@ -69,6 +73,13 @@ def submit_page():
     return FileResponse(PAGES / "submit.html")
 
 
+@app.get("/lease")
+def lease_page(request: Request):
+    if current_staff(request) is None:
+        return RedirectResponse("/login", status_code=303)
+    return FileResponse(PAGES / "lease.html")
+
+
 @app.get("/login")
 def login_page(request: Request):
     if current_staff(request) is not None:
@@ -95,6 +106,15 @@ def logout(request: Request):
 @app.get("/api/me")
 def me(staff: dict = Depends(require_staff)):
     return staff
+
+
+@app.post("/api/lease/ask")
+def ask_lease(body: LeaseQuestionIn, staff: dict = Depends(require_staff)):
+    try:
+        return lease.ask(body.question.strip())
+    except Exception:
+        log.exception("Lease question failed")
+        raise HTTPException(status_code=502, detail="The lease assistant is unavailable right now.")
 
 
 @app.post("/api/requests", status_code=201)

@@ -208,3 +208,98 @@ def test_password_hash_is_not_the_password():
     assert "a-long-password" not in stored
     assert verify_password("a-long-password", stored)
     assert not verify_password("a-long-passwOrd", stored)
+
+
+# --- lease Q&A ------------------------------------------------------------
+
+from app import lease  # noqa: E402
+
+
+def test_lease_loads_all_clauses():
+    clauses = lease.load_clauses()
+    assert len(clauses) == 11
+    assert clauses[0]["clause_id"] == "2.1"
+
+
+def test_lease_search_finds_drain_clause_and_stems_words():
+    # "clogged" should match "clog" in clause 4.2 through the stemmer.
+    assert lease.stem("clogged") == lease.stem("clog") == "clog"
+    hits = lease.get_index().search("Who pays for a clogged drain?")
+    assert hits[0][0]["clause_id"] == "4.2"
+
+
+def test_lease_refuses_when_not_covered(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    result = lease.ask("Can I get a parking permit for my car?")
+    assert result["grounded"] is False
+    assert result["citations"] == []
+
+
+def test_lease_keyword_answer_cites_clause(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    result = lease.ask("When is rent due?")
+    assert result["grounded"] is True
+    assert result["citations"][0]["clause_id"] == "2.1"
+    assert result["source"] == "keyword-extract"
+
+
+def test_lease_endpoint_requires_staff_login():
+    assert anon.post("/api/lease/ask", json={"question": "When is rent due?"}).status_code == 401
+    assert anon.get("/lease", follow_redirects=False).status_code == 303
+
+
+def test_lease_endpoint_answers_for_staff(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    res = client.post("/api/lease/ask", json={"question": "Who changes the locks between tenancies?"})
+    assert res.status_code == 200
+    assert res.json()["citations"][0]["clause_id"] == "6.1"
+
+
+def test_claude_path_drops_citations_it_invents(monkeypatch):
+    # Stand-in for the Anthropic client: the model "cites" 4.2 (retrieved) and 99.9 (not retrieved).
+    from types import SimpleNamespace
+    import anthropic
+
+    answer = lease.LeaseAnswer(
+        answer="The tenant pays for blockages they caused, up to $150.",
+        cited_clause_ids=["4.2", "99.9"],
+        grounded=True,
+    )
+
+    class FakeMessages:
+        def parse(self, **kwargs):
+            assert kwargs["model"] == lease.MODEL
+            assert kwargs["output_format"] is lease.LeaseAnswer
+            return SimpleNamespace(parsed_output=answer)
+
+    class FakeClient:
+        messages = FakeMessages()
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda *a, **k: FakeClient())
+
+    result = lease.ask("Who pays for a clogged drain?")
+    assert result["grounded"] is True
+    assert [c["clause_id"] for c in result["citations"]] == ["4.2"]
+    assert result["source"].startswith("claude:")
+
+
+def test_claude_path_refuses_when_model_says_not_covered(monkeypatch):
+    from types import SimpleNamespace
+    import anthropic
+
+    answer = lease.LeaseAnswer(answer="unclear", cited_clause_ids=["4.2"], grounded=False)
+
+    class FakeClient:
+        class messages:
+            @staticmethod
+            def parse(**kwargs):
+                return SimpleNamespace(parsed_output=answer)
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda *a, **k: FakeClient())
+
+    result = lease.ask("Who pays for a clogged drain?")
+    assert result["grounded"] is False
+    assert result["citations"] == []
+    assert result["answer"] == lease.NOT_COVERED

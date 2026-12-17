@@ -109,6 +109,27 @@ python evaluate.py
 python evaluate.py --model claude-haiku-5-5   # compare a cheaper, faster model
 ```
 
+## Lease Q&A
+
+Staff ask questions on `/lease`, and answers cite the clause numbers they came from. The lease
+is in `leases/sample_lease.md`, a made-up example, so replace it with a real one for production.
+
+Retrieval is keyword search (BM25) written with the standard library. Current result on the
+15 questions in `lease_questions.json`, measured offline:
+
+| Measure | Result |
+|---------|--------|
+| Top clause correct | 9 of 12 |
+| Refused out-of-scope questions | 2 of 3 |
+
+The misses show the limits of keyword search. Two questions scored just under the cutoff. In
+one, the lease says "pest control" but the question says "exterminator". Claude mode skips the
+cutoff and reads the top 5 clauses, but it hasn't been measured with a live key yet.
+
+```bash
+python evaluate_lease.py
+```
+
 ## Roadmap
 
 - [x] Structured extraction and urgency classification
@@ -118,6 +139,7 @@ python evaluate.py --model claude-haiku-5-5   # compare a cheaper, faster model
 - [x] Tenant form (`/submit`)
 - [x] API tests (`pytest`)
 - [x] Staff login with logout that invalidates old sessions
-- [ ] Lease Q&A with citations (RAG)
+- [x] Lease Q&A with citations (keyword retrieval offline; Claude answers with a key)
+- [ ] Lease Q&A evaluated with Claude (needs API credit)
 - [ ] Drafted replies to tenants
 - [ ] Deployment

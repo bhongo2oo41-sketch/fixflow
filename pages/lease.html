@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FixFlow: Ask the lease</title>
+<style>
+  :root { --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:#f6f7f9; color:var(--ink); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 24px; display:flex; justify-content:space-between; }
+  header a { color:var(--muted); margin-left:14px; text-decoration:none; }
+  main { max-width:760px; margin:24px auto; padding:0 20px; }
+  h1 { font-size:20px; }
+  textarea { width:100%; min-height:80px; padding:10px; font:inherit; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box; }
+  button { margin-top:10px; background:#1d4ed8; color:#fff; border:0; padding:9px 16px; border-radius:6px; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; margin-top:18px; display:none; }
+  .answer { white-space:pre-wrap; }
+  .cite { display:inline-block; background:#eef2ff; color:#3730a3; padding:2px 8px; border-radius:999px; font-size:13px; margin:4px 6px 0 0; }
+  .source { color:var(--muted); font-size:13px; margin-top:12px; }
+  .refused { color:#92400e; }
+  .error { color:#b91c1c; }
+</style>
+</head>
+<body>
+<header>
+  <strong>FixFlow: Ask the lease</strong>
+  <nav><a href="/">Dashboard</a></nav>
+</header>
+<main>
+  <h1>Ask a question about the lease</h1>
+  <p class="muted" style="color:var(--muted)">Answers come only from the lease clauses, with the clause numbers cited. Check the clause before you act on it.</p>
+  <form id="form">
+    <textarea id="question" required minlength="3" maxlength="500"
+      placeholder="e.g. Who pays for a clogged drain?"></textarea>
+    <button type="submit" id="send">Ask</button>
+  </form>
+  <div id="result" class="card"></div>
+</main>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("send");
+  const box = document.getElementById("result");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/lease/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: document.getElementById("question").value }),
+    });
+    if (res.status === 401) { window.location.href = "/login"; return; }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.detail || "Something went wrong.");
+    }
+    const data = await res.json();
+    const cites = data.citations.map(c =>
+      `<span class="cite">Clause ${esc(c.clause_id)}: ${esc(c.title)}</span>`).join("");
+    box.innerHTML = `
+      <div class="answer ${data.grounded ? "" : "refused"}">${esc(data.answer)}</div>
+      <div>${cites}</div>
+      <div class="source">Source: ${esc(data.source)}${data.source.startsWith("keyword") ? " (no AI: best matching clause)" : ""}</div>`;
+    box.style.display = "block";
+  } catch (err) {
+    box.innerHTML = `<div class="error">${esc(err.message)}</div>`;
+    box.style.display = "block";
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

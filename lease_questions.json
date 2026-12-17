@@ -1,0 +1,17 @@
+[
+  {"question": "Who pays for a clogged drain?", "expected_clause": "4.2"},
+  {"question": "How fast do they have to fix a gas leak?", "expected_clause": "4.3"},
+  {"question": "Who pays to repair the fridge?", "expected_clause": "5.1"},
+  {"question": "When is rent due?", "expected_clause": "2.1"},
+  {"question": "What is the late fee if I pay rent late?", "expected_clause": "2.1"},
+  {"question": "Who changes the locks after a tenant moves out?", "expected_clause": "6.1"},
+  {"question": "How much notice does the landlord need before entering my apartment?", "expected_clause": "9.1"},
+  {"question": "Mice in the kitchen, who pays the exterminator?", "expected_clause": "5.2"},
+  {"question": "Who replaces the smoke alarm batteries?", "expected_clause": "3.1"},
+  {"question": "The window lock is broken. Is that the landlord's job?", "expected_clause": "6.1"},
+  {"question": "How long does the landlord have for a non-emergency repair?", "expected_clause": "4.4"},
+  {"question": "Is the landlord responsible if the main sewer line backs up?", "expected_clause": "4.2"},
+  {"question": "Can I get a parking permit for my car?", "expected_clause": null},
+  {"question": "Does the lease allow pets?", "expected_clause": null},
+  {"question": "Can I sublet my unit for the summer?", "expected_clause": null}
+]
