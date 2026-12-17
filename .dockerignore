@@ -1,0 +1,12 @@
+.git
+.gitignore
+.pytest_cache
+__pycache__
+venv
+*.db
+results
+tests
+pytest.ini
+test_messages.json
+evaluate.py
+README.md

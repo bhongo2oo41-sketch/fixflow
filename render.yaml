@@ -1,0 +1,21 @@
+# Render Blueprint: create a Web Service from this repo in the Render dashboard
+# (New > Blueprint). Render reads this file and builds the Dockerfile.
+#
+# Persistent disks need a paid Render instance type. Check current pricing.
+# Run exactly ONE instance: SQLite does not support several servers writing at once.
+
+services:
+  - type: web
+    name: fixflow
+    runtime: docker
+    plan: starter
+    healthCheckPath: /login
+    envVars:
+      - key: FIXFLOW_SECRET_KEY
+        generateValue: true   # Render generates a random value; keep it secret
+      - key: ANTHROPIC_API_KEY
+        sync: false           # add this yourself in the dashboard when you have credit
+    disk:
+      name: fixflow-data
+      mountPath: /data
+      sizeGB: 1
