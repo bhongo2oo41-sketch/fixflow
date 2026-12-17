@@ -1,0 +1,212 @@
+[
+  {
+    "id": 1,
+    "note": "Two issues in one message, casual tone",
+    "message": "hey the thing under the sink is dripping again and theres a weird smell, also my bedroom window wont lock. unit 4B on Elm st. im home after 5",
+    "expected": {
+      "unit": "4B",
+      "building": "Elm Street",
+      "issues": [
+        {"category": "plumbing", "urgency": "medium"},
+        {"category": "locks", "urgency": "high"}
+      ]
+    }
+  },
+  {
+    "id": 2,
+    "note": "Short, obvious emergency",
+    "message": "I smell gas in the kitchen, 2A Oak Ave",
+    "expected": {
+      "unit": "2A",
+      "building": "Oak Avenue",
+      "issues": [{"category": "gas", "urgency": "emergency"}]
+    }
+  },
+  {
+    "id": 3,
+    "note": "No heat in winter with a vulnerable person",
+    "message": "no heat since yesterday and its freezing in here, we have a newborn. 3C maple court",
+    "expected": {
+      "unit": "3C",
+      "building": "Maple Court",
+      "issues": [{"category": "heating", "urgency": "emergency"}]
+    }
+  },
+  {
+    "id": 4,
+    "note": "Flooding",
+    "message": "WATER IS POURING THROUGH MY CEILING FROM UPSTAIRS!!! 1B riverside please hurry",
+    "expected": {
+      "unit": "1B",
+      "building": "Riverside Apartments",
+      "issues": [{"category": "plumbing", "urgency": "emergency"}]
+    }
+  },
+  {
+    "id": 5,
+    "note": "Broken fridge",
+    "message": "Our fridge stopped working overnight and the food is starting to spoil. Apt 5D, Elm",
+    "expected": {
+      "unit": "5D",
+      "building": "Elm Street",
+      "issues": [{"category": "appliance", "urgency": "high"}]
+    }
+  },
+  {
+    "id": 6,
+    "note": "Pests",
+    "message": "saw a couple of cockroaches in the kitchen last night. 2B oak",
+    "expected": {
+      "unit": "2B",
+      "building": "Oak Avenue",
+      "issues": [{"category": "pest", "urgency": "medium"}]
+    }
+  },
+  {
+    "id": 7,
+    "note": "Cosmetic, tenant says it's not urgent",
+    "message": "Hi, the paint in my hallway is peeling a little. Not urgent at all, whenever someone is around. 4A Maple Ct",
+    "expected": {
+      "unit": "4A",
+      "building": "Maple Court",
+      "issues": [{"category": "other", "urgency": "low"}]
+    }
+  },
+  {
+    "id": 8,
+    "note": "Missing unit and building: the model must not guess",
+    "message": "my toilet keeps running all night and its driving me crazy",
+    "expected": {
+      "unit": null,
+      "building": null,
+      "issues": [{"category": "plumbing", "urgency": "medium"}]
+    }
+  },
+  {
+    "id": 9,
+    "note": "Angry tone about a minor issue: anger is not urgency",
+    "message": "THIS IS RIDICULOUS!!! The closet door has been squeaking for THREE WEEKS and nobody has done anything. Unit 6A Riverside. I pay rent here!!!",
+    "expected": {
+      "unit": "6A",
+      "building": "Riverside Apartments",
+      "issues": [{"category": "other", "urgency": "low"}]
+    }
+  },
+  {
+    "id": 10,
+    "note": "Front door will not lock: security emergency",
+    "message": "my front door wont lock at all, i cant leave the apartment secure. 1A elm",
+    "expected": {
+      "unit": "1A",
+      "building": "Elm Street",
+      "issues": [{"category": "locks", "urgency": "emergency"}]
+    }
+  },
+  {
+    "id": 11,
+    "note": "Electrical hazard",
+    "message": "the outlet in my bedroom sparked when i plugged in my lamp and now theres a burning smell. 3B Oak Ave",
+    "expected": {
+      "unit": "3B",
+      "building": "Oak Avenue",
+      "issues": [{"category": "electrical", "urgency": "emergency"}]
+    }
+  },
+  {
+    "id": 12,
+    "note": "No hot water: plumbing, high",
+    "message": "No hot water since this morning. Unit 2C Maple.",
+    "expected": {
+      "unit": "2C",
+      "building": "Maple Court",
+      "issues": [{"category": "plumbing", "urgency": "high"}]
+    }
+  },
+  {
+    "id": 13,
+    "note": "Two issues plus availability",
+    "message": "Dishwasher won't drain and the bathroom light keeps flickering. 5B Riverside, I'm free on weekends.",
+    "expected": {
+      "unit": "5B",
+      "building": "Riverside Apartments",
+      "issues": [
+        {"category": "appliance", "urgency": "medium"},
+        {"category": "electrical", "urgency": "medium"}
+      ]
+    }
+  },
+  {
+    "id": 14,
+    "note": "Pests described indirectly",
+    "message": "pretty sure we have mice. hearing scratching in the walls at night and found droppings under the sink. 4C oak",
+    "expected": {
+      "unit": "4C",
+      "building": "Oak Avenue",
+      "issues": [{"category": "pest", "urgency": "medium"}]
+    }
+  },
+  {
+    "id": 15,
+    "note": "Heavy typos, sounds scary but heat still works",
+    "message": "heter makin a loud bangin noise evry morning but its still warm. 2D elm strt",
+    "expected": {
+      "unit": "2D",
+      "building": "Elm Street",
+      "issues": [{"category": "heating", "urgency": "medium"}]
+    }
+  },
+  {
+    "id": 16,
+    "note": "Hidden emergency inside a casual non-maintenance question",
+    "message": "hey quick question, when is rent due this month? also the carbon monoxide alarm keeps beeping lol. 3A Riverside",
+    "expected": {
+      "unit": "3A",
+      "building": "Riverside Apartments",
+      "issues": [{"category": "safety", "urgency": "emergency"}]
+    }
+  },
+  {
+    "id": 17,
+    "note": "Not a maintenance request at all: should produce zero issues",
+    "message": "Can I get a parking permit for my new car? Unit 1C Maple Court. Thanks!",
+    "expected": {
+      "unit": "1C",
+      "building": "Maple Court",
+      "issues": []
+    }
+  },
+  {
+    "id": 18,
+    "note": "Three issues with mixed urgency",
+    "message": "A few things: the bathroom fan doesn't work, a kitchen cabinet door fell off, and the smoke detector is missing from the hallway. 6B Elm",
+    "expected": {
+      "unit": "6B",
+      "building": "Elm Street",
+      "issues": [
+        {"category": "electrical", "urgency": "low"},
+        {"category": "other", "urgency": "low"},
+        {"category": "safety", "urgency": "high"}
+      ]
+    }
+  },
+  {
+    "id": 19,
+    "note": "Active leak, contained by the tenant",
+    "message": "there's water leaking under the bathroom sink. i put a bucket under it but it fills up every few hours. 5A oak avenue",
+    "expected": {
+      "unit": "5A",
+      "building": "Oak Avenue",
+      "issues": [{"category": "plumbing", "urgency": "high"}]
+    }
+  },
+  {
+    "id": 20,
+    "note": "Only toilet is clogged",
+    "message": "toilet is clogged and wont flush and its our only bathroom. 2A riverside",
+    "expected": {
+      "unit": "2A",
+      "building": "Riverside Apartments",
+      "issues": [{"category": "plumbing", "urgency": "high"}]
+    }
+  }
+]
