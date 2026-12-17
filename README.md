@@ -52,7 +52,30 @@ alerts.
 
 | Version | Model | Fully correct | Emergencies caught | False alarms |
 |---------|-------|---------------|--------------------|--------------|
+| Keyword baseline (no AI, no API key) | rule-based | 15/20 | 6/6 | 0 |
 | v1      | _fill in after your first run_ | | | |
+
+The keyword baseline is a rule-based fallback that needs no API key. Its rules were written
+while looking at these test messages, so its score is optimistic. Run it yourself with
+`python evaluate.py --keyword-baseline`.
+
+## Run the app
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+- Tenant form: http://127.0.0.1:8000/submit
+- Staff dashboard: http://127.0.0.1:8000/
+
+With no `ANTHROPIC_API_KEY` set, the app uses the keyword fallback. Its tickets are labeled
+"keyword fallback, not AI" on the dashboard. Set the key to use Claude.
+
+Run the tests (no API key needed):
+
+```bash
+pytest
+```
 
 ## Setup
 
@@ -80,8 +103,10 @@ python evaluate.py --model claude-haiku-5-5   # compare a cheaper, faster model
 
 - [x] Structured extraction and urgency classification
 - [x] Labeled test set and evaluation script
-- [ ] FastAPI backend and database
-- [ ] Staff dashboard with approve/edit flow
+- [x] FastAPI backend and SQLite database
+- [x] Staff dashboard with approve, dismiss and edit flow, plus emergency alert banner
+- [x] Tenant form (`/submit`)
+- [x] API tests (`pytest`)
 - [ ] Lease Q&A with citations (RAG)
 - [ ] Drafted replies to tenants
 - [ ] Deployment

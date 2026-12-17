@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FixFlow: Staff Dashboard</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e5e7eb;
+          --em:#b91c1c; --high:#c2410c; --med:#a16207; --low:#4b5563; --ok:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 24px;
+           display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header nav a { color:var(--muted); margin-left:14px; text-decoration:none; }
+  main { padding:20px 24px; max-width:1100px; margin:0 auto; }
+  .alert { background:var(--em); color:#fff; padding:12px 16px; border-radius:8px;
+           margin-bottom:16px; display:none; font-weight:600; }
+  .toolbar { display:flex; gap:12px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+  select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .muted { color:var(--muted); font-size:13px; }
+  .ticket { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--low);
+            border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+  .ticket.emergency { border-left-color:var(--em); }
+  .ticket.high { border-left-color:var(--high); }
+  .ticket.medium { border-left-color:var(--med); }
+  .ticket.low { border-left-color:var(--low); }
+  .row { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:baseline; }
+  .badge { font-size:12px; font-weight:700; text-transform:uppercase; padding:2px 8px;
+           border-radius:999px; color:#fff; }
+  .b-emergency { background:var(--em); } .b-high { background:var(--high); }
+  .b-medium { background:var(--med); } .b-low { background:var(--low); }
+  .desc { font-weight:600; margin:8px 0 4px; }
+  .raw { color:var(--muted); font-size:14px; font-style:italic; margin:4px 0 10px; }
+  .reason { font-size:14px; margin-bottom:10px; }
+  .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button { border:1px solid var(--line); background:#fff; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:14px; }
+  button.approve { background:var(--ok); color:#fff; border-color:var(--ok); }
+  button:hover { filter:brightness(0.96); }
+  .empty { text-align:center; color:var(--muted); padding:40px 0; }
+  .fallback { color:var(--high); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FixFlow maintenance queue</h1>
+  <nav><a href="/submit">Tenant form</a></nav>
+</header>
+<main>
+  <div id="alert" class="alert"></div>
+  <div class="toolbar">
+    <label>Show
+      <select id="status">
+        <option value="needs_review" selected>Needs review</option>
+        <option value="approved">Approved</option>
+        <option value="dismissed">Dismissed</option>
+        <option value="">All</option>
+      </select>
+    </label>
+    <label>Urgency
+      <select id="urgency">
+        <option value="">Any</option>
+        <option value="emergency">Emergency</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </label>
+    <span class="muted" id="count"></span>
+  </div>
+  <div id="list"></div>
+</main>
+
+<script>
+const URGENCIES = ["emergency", "high", "medium", "low"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+async function load() {
+  const status = document.getElementById("status").value;
+  const urgency = document.getElementById("urgency").value;
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (urgency) params.set("urgency", urgency);
+  try {
+    const tickets = await api("/api/tickets?" + params);
+    render(tickets);
+    checkEmergencies(await api("/api/tickets?status=needs_review&urgency=emergency"));
+  } catch (err) {
+    document.getElementById("list").innerHTML =
+      `<div class="empty">Could not load tickets: ${esc(err.message)}</div>`;
+  }
+}
+
+function checkEmergencies(emergencies) {
+  const box = document.getElementById("alert");
+  if (emergencies.length) {
+    box.style.display = "block";
+    box.textContent = `${emergencies.length} EMERGENCY ticket(s) waiting for review. Check these first.`;
+  } else {
+    box.style.display = "none";
+  }
+}
+
+function render(tickets) {
+  document.getElementById("count").textContent = `${tickets.length} ticket(s)`;
+  const list = document.getElementById("list");
+  if (!tickets.length) {
+    list.innerHTML = `<div class="empty">Nothing here. Nice work.</div>`;
+    return;
+  }
+  list.innerHTML = tickets.map(t => {
+    const where = [t.building, t.unit ? "Unit " + t.unit : "unit unknown"]
+      .filter(Boolean).join(" · ");
+    const fallback = t.source === "keyword-fallback"
+      ? ` <span class="fallback">keyword fallback, not AI</span>` : "";
+    const options = URGENCIES.map(u =>
+      `<option value="${u}" ${u === t.urgency ? "selected" : ""}>${u}</option>`).join("");
+    const actions = t.status === "needs_review"
+      ? `<button class="approve" onclick="act(${t.id}, 'approve')">Approve</button>
+         <button onclick="act(${t.id}, 'dismiss')">Dismiss</button>`
+      : `<span class="muted">${esc(t.status)}</span>`;
+    return `
+      <div class="ticket ${esc(t.urgency)}">
+        <div class="row">
+          <span><strong>${esc(where) || "Location unknown"}</strong> · ${esc(t.category)}${fallback}</span>
+          <span class="badge b-${esc(t.urgency)}">${esc(t.urgency)}</span>
+        </div>
+        <div class="desc">${esc(t.description)}</div>
+        <div class="reason">${esc(t.urgency_reason)}</div>
+        <div class="raw">"${esc(t.raw_message)}"</div>
+        <div class="actions">
+          ${actions}
+          <label class="muted">Change urgency
+            <select onchange="changeUrgency(${t.id}, this.value)">${options}</select>
+          </label>
+          <span class="muted">#${t.id} · ${esc(t.created_at)}</span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function act(id, action) {
+  try {
+    await api(`/api/tickets/${id}/${action}`, { method: "POST" });
+    load();
+  } catch (err) { alert(err.message); }
+}
+
+async function changeUrgency(id, urgency) {
+  try {
+    await api(`/api/tickets/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ urgency }),
+    });
+    load();
+  } catch (err) { alert(err.message); }
+}
+
+document.getElementById("status").addEventListener("change", load);
+document.getElementById("urgency").addEventListener("change", load);
+load();
+setInterval(load, 15000);
+</script>
+</body>
+</html>

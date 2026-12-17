@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 import extract as extractor
+from app import triage
 
 HERE = Path(__file__).parent
 
@@ -52,7 +53,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=extractor.DEFAULT_MODEL)
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--keyword-baseline", action="store_true",
+                        help="score the no-API keyword fallback instead of Claude")
     args = parser.parse_args()
+
+    if args.keyword_baseline:
+        args.model = "keyword-fallback"
+        predict = triage.keyword_triage
+    else:
+        predict = lambda msg: extractor.extract(msg, model=args.model).model_dump()
 
     cases = json.loads((HERE / "test_messages.json").read_text())[: args.limit]
     results = []
@@ -61,7 +70,7 @@ def main():
     for case in cases:
         print(f"[{case['id']:>2}/{len(cases)}] {case['message'][:60]}...")
         try:
-            predicted = extractor.extract(case["message"], model=args.model).model_dump()
+            predicted = predict(case["message"])
             scores = score_one(case["expected"], predicted)
             error = None
         except Exception as e:  # keep going so one failure doesn't stop the run
