@@ -20,6 +20,16 @@ CREATE TABLE IF NOT EXISTS requests (
     created_at          TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS staff_users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    email         TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    -- Bumped on logout. A session cookie is only valid if its version matches,
+    -- so logging out ends that session even if someone kept a copy of the cookie.
+    session_version INTEGER NOT NULL DEFAULT 0,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS tickets (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     request_id     INTEGER NOT NULL REFERENCES requests(id),

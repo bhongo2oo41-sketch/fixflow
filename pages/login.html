@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FixFlow: Staff login</title>
+<style>
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:#f6f7f9; color:#1d2330; }
+  main { max-width:360px; margin:80px auto; padding:28px; background:#fff; border:1px solid #e5e7eb; border-radius:10px; }
+  h1 { font-size:20px; margin:0 0 16px; }
+  label { display:block; font-size:14px; margin-top:12px; color:#374151; }
+  input { width:100%; padding:9px 10px; margin-top:4px; border:1px solid #d1d5db; border-radius:6px; font:inherit; box-sizing:border-box; }
+  button { margin-top:18px; width:100%; background:#1d4ed8; color:#fff; border:0; padding:10px; border-radius:6px; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .error { color:#b91c1c; font-size:14px; margin-top:12px; display:none; }
+  .muted { color:#6b7280; font-size:13px; margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Staff login</h1>
+  <form id="form">
+    <label>Email
+      <input id="email" type="email" autocomplete="username" required maxlength="254">
+    </label>
+    <label>Password
+      <input id="password" type="password" autocomplete="current-password" required maxlength="200">
+    </label>
+    <div id="error" class="error" role="alert"></div>
+    <button type="submit" id="send">Log in</button>
+  </form>
+  <p class="muted">Tenants: use the <a href="/submit">maintenance request form</a>. No login needed.</p>
+</main>
+<script>
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("send");
+  const error = document.getElementById("error");
+  btn.disabled = true;
+  error.style.display = "none";
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value,
+      }),
+    });
+    if (res.ok) {
+      window.location.href = "/";
+      return;
+    }
+    // Same message for a wrong email and a wrong password, so accounts can't be guessed.
+    error.textContent = "Email or password is incorrect.";
+    error.style.display = "block";
+  } catch (err) {
+    error.textContent = "Could not reach the server. Please try again.";
+    error.style.display = "block";
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

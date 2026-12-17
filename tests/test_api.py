@@ -6,13 +6,22 @@ import tempfile
 # Point the app at a throwaway database before it is imported.
 os.environ["FIXFLOW_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ.pop("ANTHROPIC_API_KEY", None)
+os.environ["FIXFLOW_SECRET_KEY"] = "test-secret-key"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import triage  # noqa: E402
+from app.auth import create_staff  # noqa: E402
 from app.main import app  # noqa: E402
 
+STAFF_EMAIL = "manager@example.com"
+STAFF_PASSWORD = "correct horse battery"
+create_staff(STAFF_EMAIL, STAFF_PASSWORD)
+
+# `client` is logged in as staff. `anon` has no session.
 client = TestClient(app)
+assert client.post("/api/login", json={"email": STAFF_EMAIL, "password": STAFF_PASSWORD}).status_code == 200
+anon = TestClient(app)
 
 
 def submit(message):
@@ -119,6 +128,83 @@ def test_empty_message_is_rejected():
     assert client.post("/api/requests", json={"message": "hi"}).status_code == 422
 
 
-def test_pages_load():
-    assert client.get("/").status_code == 200
-    assert client.get("/submit").status_code == 200
+def test_public_pages_load():
+    assert anon.get("/submit").status_code == 200
+    assert anon.get("/login").status_code == 200
+
+
+def test_dashboard_loads_for_staff():
+    assert client.get("/", follow_redirects=False).status_code == 200
+
+
+# --- staff login ----------------------------------------------------------
+
+def test_dashboard_redirects_anonymous_visitors_to_login():
+    res = anon.get("/", follow_redirects=False)
+    assert res.status_code == 303
+    assert res.headers["location"] == "/login"
+
+
+def test_staff_routes_reject_anonymous_requests():
+    assert anon.get("/api/tickets").status_code == 401
+    assert anon.post("/api/tickets/1/approve").status_code == 401
+    assert anon.post("/api/tickets/1/dismiss").status_code == 401
+    assert anon.patch("/api/tickets/1", json={"urgency": "low"}).status_code == 401
+    assert anon.get("/api/me").status_code == 401
+
+
+def test_tenant_can_still_submit_without_login():
+    res = anon.post("/api/requests", json={"message": "the light in the hall is flickering. 2B elm"})
+    assert res.status_code == 201
+
+
+def test_wrong_password_and_unknown_email_get_the_same_error():
+    wrong_password = anon.post("/api/login", json={"email": STAFF_EMAIL, "password": "nope-nope-nope"})
+    unknown_email = anon.post("/api/login", json={"email": "nobody@example.com", "password": STAFF_PASSWORD})
+    assert wrong_password.status_code == unknown_email.status_code == 401
+    assert wrong_password.json() == unknown_email.json()
+
+
+def test_login_is_case_insensitive_on_email():
+    res = TestClient(app).post("/api/login", json={"email": STAFF_EMAIL.upper(), "password": STAFF_PASSWORD})
+    assert res.status_code == 200
+
+
+# Logout tests use their own account, so they don't end the session of `client`.
+LOGOUT_EMAIL, LOGOUT_PASSWORD = "logout-test@example.com", "another-long-password"
+create_staff(LOGOUT_EMAIL, LOGOUT_PASSWORD)
+
+
+def test_logout_ends_the_session():
+    session = TestClient(app)
+    session.post("/api/login", json={"email": LOGOUT_EMAIL, "password": LOGOUT_PASSWORD})
+    assert session.get("/api/me").json()["email"] == LOGOUT_EMAIL
+    session.post("/api/logout")
+    assert session.get("/api/me").status_code == 401
+
+
+def test_old_cookie_stops_working_after_logout():
+    # Copy the cookie before logging out, then replay it afterwards.
+    session = TestClient(app)
+    session.post("/api/login", json={"email": LOGOUT_EMAIL, "password": LOGOUT_PASSWORD})
+    stolen_cookie = session.cookies.get("session")
+    assert stolen_cookie
+    session.post("/api/logout")
+
+    replay = TestClient(app)
+    replay.cookies.set("session", stolen_cookie)
+    assert replay.get("/api/me").status_code == 401
+
+
+def test_short_passwords_are_refused_when_creating_accounts():
+    import pytest
+    with pytest.raises(ValueError):
+        create_staff("short@example.com", "tiny")
+
+
+def test_password_hash_is_not_the_password():
+    from app.auth import hash_password, verify_password
+    stored = hash_password("a-long-password")
+    assert "a-long-password" not in stored
+    assert verify_password("a-long-password", stored)
+    assert not verify_password("a-long-passwOrd", stored)

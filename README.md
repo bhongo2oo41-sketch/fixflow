@@ -71,6 +71,16 @@ python -m uvicorn app.main:app --reload
 With no `ANTHROPIC_API_KEY` set, the app uses the keyword fallback. Its tickets are labeled
 "keyword fallback, not AI" on the dashboard. Set the key to use Claude.
 
+Staff accounts (the dashboard needs a login; the tenant form does not):
+
+```bash
+python -m app.manage create-staff manager@example.com   # asks for a password
+```
+
+Set `FIXFLOW_SECRET_KEY` to a long random string in production. Without it, a temporary
+key is used and staff are logged out on every restart. Set `FIXFLOW_HTTPS_ONLY=1` when the
+site is served over HTTPS. Logging out ends every session for that account.
+
 Run the tests (no API key needed):
 
 ```bash
@@ -107,6 +117,7 @@ python evaluate.py --model claude-haiku-5-5   # compare a cheaper, faster model
 - [x] Staff dashboard with approve, dismiss and edit flow, plus emergency alert banner
 - [x] Tenant form (`/submit`)
 - [x] API tests (`pytest`)
+- [x] Staff login with logout that invalidates old sessions
 - [ ] Lease Q&A with citations (RAG)
 - [ ] Drafted replies to tenants
 - [ ] Deployment

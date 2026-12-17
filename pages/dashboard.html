@@ -44,7 +44,7 @@
 <body>
 <header>
   <h1>FixFlow maintenance queue</h1>
-  <nav><a href="/submit">Tenant form</a></nav>
+  <nav><a href="/submit">Tenant form</a><a href="#" id="logout">Log out</a></nav>
 </header>
 <main>
   <div id="alert" class="alert"></div>
@@ -78,9 +78,19 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g,
 
 async function api(path, options) {
   const res = await fetch(path, options);
+  if (res.status === 401) {
+    window.location.href = "/login";  // session expired or never logged in
+    throw new Error("Please log in again.");
+  }
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json();
 }
+
+document.getElementById("logout").addEventListener("click", async (e) => {
+  e.preventDefault();
+  await fetch("/api/logout", { method: "POST" });
+  window.location.href = "/login";
+});
 
 async function load() {
   const status = document.getElementById("status").value;
